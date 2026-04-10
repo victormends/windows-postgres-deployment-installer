@@ -1,0 +1,9 @@
+config.ps1
+*.log
+*.tmp
+*.bak
+*.zip
+*.backup
+*.dump
+*.sql
+.db_restored

@@ -1,0 +1,43 @@
+# -----------------------------
+# PostgreSQL configuration file
+# -----------------------------
+#
+# This file consists of lines of the form:
+#
+#   name = value
+#
+# (The "=" is optional.)  Whitespace may be used.  Comments are introduced with
+# "#" anywhere on a line.  The complete list of parameter names and allowed
+# values can be found in the PostgreSQL documentation.
+
+#------------------------------------------------------------------------------
+# CONNECTIONS AND AUTHENTICATION
+#------------------------------------------------------------------------------
+
+# - Connection Settings -
+
+listen_addresses = '*'
+# Replace the sample port in your config-driven install.
+port = 15432
+max_connections = 100
+#password_encryption = scram-sha-256
+
+# - SSL -
+
+#ssl = off
+#ssl_cert_file = 'server.crt'
+#ssl_key_file = 'server.key'
+
+#------------------------------------------------------------------------------
+# RESOURCE USAGE (except WAL)
+#------------------------------------------------------------------------------
+
+shared_buffers = 128MB
+dynamic_shared_memory_type = windows
+
+#------------------------------------------------------------------------------
+# WRITE-AHEAD LOG
+#------------------------------------------------------------------------------
+
+max_wal_size = 1GB
+min_wal_size = 80MB
