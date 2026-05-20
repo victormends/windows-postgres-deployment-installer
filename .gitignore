@@ -1,4 +1,6 @@
 config.ps1
+dist/
+build/
 *.log
 *.tmp
 *.bak
