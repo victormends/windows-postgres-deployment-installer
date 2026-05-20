@@ -1,5 +1,9 @@
 # Windows Postgres Deployment Installer
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-blue.svg)](https://learn.microsoft.com/powershell/)
+[![Platform: Windows](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
+
 An anonymized Windows installer project derived from a real-world deployment script for PostgreSQL and desktop application rollout.
 
 ## Goal
@@ -125,6 +129,16 @@ Then edit your private values there and run:
 
 Provide a PostgreSQL binaries ZIP at the path configured in `config.ps1` and run the scripts in an elevated PowerShell session.
 
+Recommended first pass:
+
+1. Copy `config.example.ps1` to `config.ps1`.
+2. Review every path, port, service name, restore option, firewall rule, and share setting.
+3. Run on a disposable VM or non-production workstation first.
+4. Keep independent backups before restore or uninstall operations.
+5. Review the final PostgreSQL service, logs, firewall rules, and database state manually.
+
+For operational safety guidance, see [SECURITY.md](SECURITY.md).
+
 ## Config Notes
 
 The installer now supports config entries for:
@@ -155,6 +169,8 @@ The default example config is intentionally conservative:
 
 The installer performs real filesystem, firewall, SMB share, service, and registry operations. Use a test machine and keep `config.ps1` private.
 
+The uninstaller is destructive after confirmation: it removes configured PostgreSQL service metadata, firewall rules, SMB share, install directories, and application files.
+
 ## Supportability Notes
 
 This project is optimized for speed and repeatability, but not at the expense of operator review.
@@ -166,3 +182,13 @@ It includes fallbacks and rerun-friendly behavior, but it should still be treate
 3. review logs and final machine state
 4. validate the database and application manually
 5. adjust environment-specific settings as needed
+
+---
+
+## Public Release Checklist
+
+- PowerShell parser checks pass for installer and uninstaller.
+- README and `SECURITY.md` describe destructive/admin operations clearly.
+- `config.example.ps1` remains generic and conservative.
+- No real backup files, PostgreSQL ZIPs, private configs, logs, customer paths, or proprietary binaries are committed.
+- Release notes state whether validation was static-only or included a live disposable-VM install.
