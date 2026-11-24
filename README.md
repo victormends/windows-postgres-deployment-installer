@@ -53,9 +53,8 @@ Copy-Item .\config.example.ps1 .\config.ps1
 # 2. Edit .\config.ps1 with site-specific paths, port, service name, and ZIP path.
 #    Do not store hardcoded plaintext passwords in config.ps1:
 #    installer.ps1 prompts interactively via Read-Host -AsSecureString,
-#    or if automating unattended runs, pass secrets via Read-Host -AsSecureString
-#    or environment variables (e.g. $env:PG_BOOTSTRAP_PASSWORD) and clear them afterward.
-$securePw = Read-Host 'Verify superuser password readiness (or let installer.ps1 prompt directly)' -AsSecureString
+#    or if automating unattended runs, pass secrets via environment variables
+#    (e.g. $env:PG_BOOTSTRAP_PASSWORD) and clear them afterward.
 
 # 3. Execute the installer (assuming an execution policy allowing local scripts, e.g. RemoteSigned)
 powershell -NoProfile -File .\scripts\installer.ps1
