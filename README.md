@@ -4,191 +4,85 @@
 [![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-blue.svg)](https://learn.microsoft.com/powershell/)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
 
-An anonymized Windows installer project derived from a real-world deployment script for PostgreSQL and desktop application rollout.
-
-## Goal
-
-Create a public-safe version of the original installer by removing client-identifying details while preserving the deployment architecture, idempotent behavior, and operational patterns.
-
-## Design Intent
-
-This project is intentionally Windows-centered.
-
-It is designed primarily for:
-
-- Windows 10
-- Windows 11
-- operator-led workstation and small-server deployments
-- environments where fast, repeatable setup matters more than full infrastructure automation
-
-The original operational problem was not theoretical elegance. It was time, variance, and recovery.
-
-Manual installation and configuration routinely took around 2 hours. The automation pattern behind this project reduced that to less than 7 minutes in the original environment by standardizing the sequence, reducing human repetition, and making reruns safer.
-
-The design priorities are:
-
-- agility
-- standardization
-- repeatability
-- operator assistance
-- strong fallbacks
-- human review after automation
-
-This installer is not meant to replace judgment. It is meant to help a human operator complete the heavy, repetitive, error-prone parts quickly, then review the resulting machine state and make environment-specific decisions.
-
-## Operating Philosophy
-
-This project assumes a human is still in the loop.
-
-The automation handles the bulk of:
-
-- PostgreSQL bootstrap
-- service registration
-- config deployment
-- role synchronization
-- database creation
-- restore orchestration
-- firewall setup
-- share creation
-
-But it intentionally still expects a human to:
-
-- provide environment-specific configuration
-- verify the final paths, ports, and access rules
-- review restore success and logs
-- validate application-specific behavior after installation
-- decide whether local defaults and network rules are appropriate for the site
-
-The goal is assisted standardization, not blind zero-touch deployment.
-
-## Why PowerShell And Why This Shape
-
-This repository keeps a pragmatic PowerShell-first design because the target environment is Windows administration, not container-native orchestration.
-
-The script shape reflects real deployment constraints:
-
-- inconsistent starting machine state
-- need for reruns after partial installs
-- need for local service registration
-- need for filesystem, registry, firewall, and SMB operations in one flow
-- environments where a technician may be working interactively on the machine
-
-The code favors explicit operational steps and fallbacks over abstraction for abstraction's sake.
-
-## Current Status
-
-This repository contains an anonymized, public-safe baseline:
-
-- `scripts/installer.ps1`
-- `scripts/uninstall.ps1`
-- `templates/postgresql.conf.txt`
-- `templates/pg_hba.conf.txt`
-
-## Intended Outcomes
-
-- Generic application naming
-- Generic network, share, and firewall configuration
-- Generic PostgreSQL setup flow
-- Public-safe documentation and sample templates
-- No client secrets, internal hosts, or proprietary binaries
-
-## Current Baseline
-
-The current scripts are a sanitized, publishable Windows deployment baseline focused on PostgreSQL bootstrap and operator-assisted standardization.
-
-Included today:
-
-- generic config block for install path, PostgreSQL path, share name, and firewall names
-- PostgreSQL config templating and patching
-- PostgreSQL ZIP bootstrap with `initdb`, service registration, and startup
-- self-signed PostgreSQL SSL setup
-- PostgreSQL role creation and update
-- database creation
-- optional restore workflow with temporary performance acceleration
-- final SQL validation
-- share and firewall setup routines
-- matching uninstall scaffold
-
-Not included in this public version:
-
-- download pipeline and staged artifact acquisition
-- desktop shortcut deployment
-- auxiliary dependency installation
-- detailed system telemetry and reporting
-
-## Usage
-
-Create a local `config.ps1` from:
-
-- `config.example.ps1`
-
-Then edit your private values there and run:
-
-- `scripts/installer.ps1`
-- `scripts/uninstall.ps1`
-
-Provide a PostgreSQL binaries ZIP at the path configured in `config.ps1` and run the scripts in an elevated PowerShell session.
-
-Recommended first pass:
-
-1. Copy `config.example.ps1` to `config.ps1`.
-2. Review every path, port, service name, restore option, firewall rule, and share setting.
-3. Run on a disposable VM or non-production workstation first.
-4. Keep independent backups before restore or uninstall operations.
-5. Review the final PostgreSQL service, logs, firewall rules, and database state manually.
-
-For operational safety guidance, see [SECURITY.md](SECURITY.md).
-
-## Config Notes
-
-The installer now supports config entries for:
-
-- install root
-- database install and data paths
-- database service name
-- database port
-- database listen addresses
-- database max connections
-- database owner and superuser
-- optional LAN CIDR allow-list
-- restore file path
-- restore enable/disable behavior
-- restore parallelism
-- validation query
-- firewall rule names
-- share name
-
-The default example config is intentionally conservative:
-
-- `listen_addresses = 'localhost'`
-- no LAN CIDRs enabled by default
-- SMB share creation disabled by default
-- share access must be explicitly configured when enabled
-
-## Safety Note
-
-The installer performs real filesystem, firewall, SMB share, service, and registry operations. Use a test machine and keep `config.ps1` private.
-
-The uninstaller is destructive after confirmation: it removes configured PostgreSQL service metadata, firewall rules, SMB share, install directories, and application files.
-
-## Supportability Notes
-
-This project is optimized for speed and repeatability, but not at the expense of operator review.
-
-It includes fallbacks and rerun-friendly behavior, but it should still be treated as an assisted deployment tool. The correct operating model is:
-
-1. prepare private configuration
-2. run the installer on a test or target Windows machine
-3. review logs and final machine state
-4. validate the database and application manually
-5. adjust environment-specific settings as needed
+A standardized PowerShell installer and uninstaller for operator-assisted PostgreSQL bootstrap, configuration, service registration, optional restore, and network setup on Windows 10, Windows 11, and Windows Server hosts.
 
 ---
 
-## Public Release Checklist
+## Overview & Scope
 
-- PowerShell parser checks pass for installer and uninstaller.
-- README and `SECURITY.md` describe destructive/admin operations clearly.
-- `config.example.ps1` remains generic and conservative.
-- No real backup files, PostgreSQL ZIPs, private configs, logs, customer paths, or proprietary binaries are committed.
-- Release notes state whether validation was static-only or included a live disposable-VM install.
+This repository provides a public-safe, idempotent-friendly Windows PostgreSQL deployment baseline designed for technician-led workstation and small-server rollouts where fast, repeatable setup matters more than heavy infrastructure orchestration.
+
+It keeps an explicit human-in-the-loop boundary:
+
+- **Automated by `scripts/installer.ps1`:** PostgreSQL binary ZIP extraction, `initdb` bootstrap, Windows service and registry metadata registration, self-signed TLS certificate generation, template-based `postgresql.conf` / `pg_hba.conf` deployment, role and database provisioning, optional `pg_restore` with temporary acceleration settings (restored in `finally`), final SQL validation, Windows Firewall rules, and optional SMB share setup.
+- **Reviewed by the operator:** environment-specific paths, ports, LAN CIDRs, and share permissions in `config.ps1`, post-install log and service checks, and application-level verification.
+
+Not included in this public baseline: binary download pipelines, desktop shortcut deployment, auxiliary runtime dependencies, and site-specific telemetry.
+
+---
+
+## Origin & Field Results
+
+This baseline was derived from a standardized Windows PostgreSQL rollout workflow supporting ~3 server/workstation provisions per week, where manual installation and configuration previously took ~2 hours and the automated sequence reduced setup time to <7 minutes in the original environment.
+
+The public repository baseline is validated via PowerShell parser/AST checks in CI (both Windows PowerShell 5.1 and PowerShell 7+) and is not live-benchmarked against the original production fleet.
+
+---
+
+## Authentication & `pg_hba.conf` Hardening
+
+`scripts/installer.ps1` and `templates/pg_hba.conf.txt` enforce `scram-sha-256` authentication by default:
+
+- `Install-PostgresFromZip` initializes clusters with `initdb ... -A scram-sha-256`.
+- `Update-PostgresConfigFromTemplates` sets `password_encryption = 'scram-sha-256'` in `postgresql.conf`.
+- `templates/pg_hba.conf.txt` and `Set-FinalHbaConfiguration` enforce `scram-sha-256` across local socket, `127.0.0.1/32`, `::1/128`, replication, and configured `DbLanCidrs` host rules (rewriting any legacy `md5` lines in the template to `scram-sha-256`).
+- During database provisioning, temporary localhost `trust` rules are restricted to `127.0.0.1/32` and `::1/128` for the bootstrap superuser and reverted in a `finally` block if provisioning fails.
+
+In legacy ERP rollouts where older client drivers could not negotiate SCRAM-SHA-256, **IP-scoped `md5` host rules** restricted strictly to specific legacy client CIDRs were configured as explicit site overrides while keeping `scram-sha-256` as the default everywhere else.
+
+---
+
+## Usage
+
+Run from an **elevated** Windows PowerShell 5.1+ session (after testing on a disposable VM or non-production host):
+
+```powershell
+# 1. Create a local, git-ignored config from the conservative template
+Copy-Item .\config.example.ps1 .\config.ps1
+
+# 2. Edit .\config.ps1 with site-specific paths, port, service name, and ZIP path.
+#    Do not store hardcoded plaintext passwords in config.ps1:
+#    installer.ps1 prompts interactively via Read-Host -AsSecureString,
+#    or if automating unattended runs, pass secrets via Read-Host -AsSecureString
+#    or environment variables (e.g. $env:PG_BOOTSTRAP_PASSWORD) and clear them afterward.
+$securePw = Read-Host 'Verify superuser password readiness (or let installer.ps1 prompt directly)' -AsSecureString
+
+# 3. Execute the installer (assuming an execution policy allowing local scripts, e.g. RemoteSigned)
+powershell -NoProfile -File .\scripts\installer.ps1
+```
+
+To remove the installation on a test machine (requires typing `CONFIRM`):
+
+```powershell
+powershell -NoProfile -File .\scripts\uninstall.ps1
+```
+
+---
+
+## Configuration & Safety Defaults
+
+The sample [`config.example.ps1`](config.example.ps1) defaults are intentionally conservative:
+
+- `DbListenAddresses = 'localhost'`
+- `DbLanCidrs = @()` (no LAN CIDR rules opened by default)
+- `ShareEnabled = $false` (SMB share creation disabled unless explicitly enabled)
+
+Keep `config.ps1` private (it is excluded by `.gitignore`). The installer modifies Windows filesystem paths, registry keys, Windows services, firewall rules, and optionally SMB shares; the uninstaller permanently removes those configured resources after confirmation.
+
+See [`SECURITY.md`](SECURITY.md) for operational safety boundaries and [`RELEASING.md`](RELEASING.md) for release verification steps.
+
+---
+
+## License
+
+MIT (see [`LICENSE`](LICENSE)).

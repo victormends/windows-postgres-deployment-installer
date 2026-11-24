@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Parse check PowerShell scripts and config example (pwsh)
+        shell: pwsh
+        run: |
+          $failed = $false
+          $files = @(Get-ChildItem scripts -Filter *.ps1) + @(Get-Item config.example.ps1)
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { throw "PowerShell AST parse failed (pwsh)." }
+          Write-Host "Parsed $($files.Count) PowerShell files cleanly on pwsh."
+
+      - name: Parse check PowerShell scripts and config example (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = $false
+          $files = @(Get-ChildItem scripts -Filter *.ps1) + @(Get-Item config.example.ps1)
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { throw "PowerShell AST parse failed (powershell 5.1)." }
+          Write-Host "Parsed $($files.Count) PowerShell files cleanly on Windows PowerShell 5.1."
